@@ -1,0 +1,57 @@
+services:
+  trainer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: llmfundamentals-trainer:latest
+    env_file:
+      - .env
+    environment:
+      TOKENIZERS_PARALLELISM: "false"
+      NPROC_PER_NODE: ${NPROC_PER_NODE:-2}
+      BATCH_SIZE: ${BATCH_SIZE:-8}
+      NUM_EPOCHS: ${NUM_EPOCHS:-20}
+      LR: ${LR:-1e-4}
+      SEQ_LEN: ${SEQ_LEN:-350}
+      D_MODEL: ${D_MODEL:-512}
+      LANG_SRC: ${LANG_SRC:-en}
+      LANG_TGT: ${LANG_TGT:-it}
+      MODEL_FOLDER: ${MODEL_FOLDER:-transformers/weights}
+      TOKENIZER_FILE: ${TOKENIZER_FILE:-transformers/tokenizer_{0}.json}
+    working_dir: /workspace
+    volumes:
+      - ./:/workspace
+      - hf-cache:/root/.cache/huggingface
+      - uv-cache:/root/.cache/uv
+    gpus: all
+    shm_size: "8gb"
+    command: >
+      bash -lc "
+      torchrun --standalone --nnodes=1 --nproc_per_node=${NPROC_PER_NODE}
+      -m transformers.train
+      --batch_size ${BATCH_SIZE}
+      --num_epochs ${NUM_EPOCHS}
+      --lr ${LR}
+      --seq_len ${SEQ_LEN}
+      --d_model ${D_MODEL}
+      --lang_src ${LANG_SRC}
+      --lang_tgt ${LANG_TGT}
+      --model_folder ${MODEL_FOLDER}
+      --tokenizer_file ${TOKENIZER_FILE}
+      "
+
+  tensorboard:
+    image: llmfundamentals-trainer:latest
+    depends_on:
+      - trainer
+    working_dir: /workspace
+    volumes:
+      - ./:/workspace
+    command: >
+      bash -lc "tensorboard --logdir transformers/runs --host 0.0.0.0 --port 6006"
+    ports:
+      - "6006:6006"
+
+volumes:
+  hf-cache:
+  uv-cache:
