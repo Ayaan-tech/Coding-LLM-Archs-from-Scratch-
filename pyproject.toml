@@ -20,6 +20,8 @@ dependencies = [
     "requests>=2.34.2",
     "wandb>=0.27.2",
     "torchmetrics>=1.9.0",
+    "fairscale>=0.4.13",
+    "sentencepiece>=0.2.1",
 ]
 
 [tool.uv.sources]

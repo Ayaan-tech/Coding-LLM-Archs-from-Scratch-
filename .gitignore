@@ -9,3 +9,4 @@ wheels/
 # Virtual environments
 .venv
 .agents
+llama-2-7b/
